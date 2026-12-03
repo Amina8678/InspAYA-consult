@@ -82,7 +82,16 @@ if [ "$role" = "web" ]; then
 
     build_caches
     if [ "${migrate_first:-0}" = 1 ]; then
-        as_app php artisan migrate --force
+        # Fail fast and say why instead of hanging until the host's health
+        # check gives up: a schema change waits at most 30 s for a table lock
+        # (PGOPTIONS reaches Postgres through libpq), the step at most 180 s.
+        echo "web-migrate: running migrations"
+        if ! timeout 180 runuser -u www-data -- \
+            env PGOPTIONS="-c lock_timeout=30s" php artisan migrate --force --no-interaction; then
+            echo "web-migrate: migrations failed or timed out; not starting the web server" >&2
+            exit 1
+        fi
+        echo "web-migrate: migrations done, starting the web server"
     fi
     exec supervisord -n -c /etc/supervisor/supervisord-web.conf
 fi

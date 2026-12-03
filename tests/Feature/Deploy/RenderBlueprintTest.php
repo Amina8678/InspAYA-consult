@@ -64,7 +64,8 @@ class RenderBlueprintTest extends TestCase
         // The only migration in the entrypoint is the opt-in web-migrate role.
         $entrypoint = file_get_contents($this->root.'/docker/entrypoint.sh');
         $this->assertSame(1, preg_match_all('/^[^#\n]*artisan migrate/m', $entrypoint));
-        $this->assertMatchesRegularExpression('/if \[ "\$\{migrate_first:-0\}" = 1 \]; then\s+as_app php artisan migrate --force\s+fi/', $entrypoint);
+        $this->assertStringContainsString('timeout 180 runuser -u www-data -- \\', $entrypoint);
+        $this->assertStringContainsString('env PGOPTIONS="-c lock_timeout=30s" php artisan migrate --force --no-interaction', $entrypoint);
         $this->assertMatchesRegularExpression('/web-migrate\)\s+migrate_first=1/', $entrypoint);
     }
 
