@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasAuditTrail;
+use App\Services\Media\Storage\MediaStorageManager;
 use Database\Factories\MediaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -58,6 +59,15 @@ class Media extends Model
     /**
      * @return BelongsTo<User, $this>
      */
+    /**
+     * Public URL of the file, from the storage driver this row was saved on
+     * (its own `disk`, not MEDIA_DISK). The only way views get media URLs.
+     */
+    public function url(): string
+    {
+        return app(MediaStorageManager::class)->url($this);
+    }
+
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploader_id');

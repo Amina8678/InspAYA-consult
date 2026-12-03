@@ -21,6 +21,20 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SecurityHeaders
 {
+    public const CLOUDINARY_HOST = 'https://res.cloudinary.com';
+
+    /**
+     * 'self', plus Cloudinary's delivery host when Cloudinary is in use: as
+     * the upload disk, or configured so rows stored there still render.
+     */
+    public static function imageSources(): string
+    {
+        $cloudinary = config('inspaya.media.disk') === 'cloudinary'
+            || filled(config('inspaya.media.cloudinary.url'));
+
+        return $cloudinary ? "'self' ".self::CLOUDINARY_HOST : "'self'";
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $nonce = base64_encode(random_bytes(16));
@@ -32,7 +46,7 @@ class SecurityHeaders
             "default-src 'self'",
             "script-src 'self' 'nonce-{$nonce}'",
             "style-src 'self'",
-            "img-src 'self'",
+            'img-src '.self::imageSources(),
             "font-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",

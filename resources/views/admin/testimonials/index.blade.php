@@ -44,7 +44,7 @@
                             <td data-label="Position"><div>{{ $position }}</div></td>
                             <td data-label="Photo"><div>
                                 @if ($testimonial->photo)
-                                    <img class="thumb" src="{{ Storage::disk($testimonial->photo->disk)->url($testimonial->photo->storage_path) }}"
+                                    <img class="thumb" src="{{ $testimonial->photo->url() }}"
                                          alt="" width="80" height="80" loading="lazy">
                                 @else
                                     <span class="muted">None</span>

@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Media;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 
@@ -35,7 +34,7 @@ class MediaPicker
             ->get(['id', 'disk', 'storage_path', 'file_name', 'alt_text'])
             ->mapWithKeys(fn (Media $m) => [$m->id => [
                 'label' => $m->file_name.($m->alt_text ? ' — '.$m->alt_text : ''),
-                'url' => Storage::disk($m->disk)->url($m->storage_path),
+                'url' => $m->url(),
                 'alt' => (string) $m->alt_text,
             ]])
             ->all();

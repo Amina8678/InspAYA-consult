@@ -3,9 +3,12 @@
 namespace App\Console\Commands;
 
 use App\Models\CoreValue;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\Service;
 use App\Models\SiteSetting;
+use App\Services\Media\Storage\CloudinaryStorage;
+use App\Services\Media\Storage\MediaStorageManager;
 use App\Support\DatabaseTls;
 use App\Support\Search;
 use Illuminate\Console\Command;
@@ -48,6 +51,7 @@ class LaunchCheck extends Command
         $this->checkEnvironment();
         $this->checkMail();
         $this->checkProxies();
+        $this->checkMediaStorage();
         $dbExtensionOk = $this->checkDatabase();
 
         $migrated = false;
@@ -65,6 +69,7 @@ class LaunchCheck extends Command
             $this->checkLegalPages();
             $this->checkPublicContent();
             $this->checkFailedJobs();
+            $this->checkMediaRows();
         }
 
         foreach ($this->warnings as $warning) {
@@ -120,6 +125,45 @@ class LaunchCheck extends Command
             $this->failures[] = 'TRUSTED_PROXIES is empty. Behind a TLS-terminating proxy this causes a redirect loop; '
                 .'set it (docs/admin-auth.md "Trusted proxies"), or pass --direct-tls if the app serves HTTPS itself.';
         }
+    }
+
+    private function checkMediaStorage(): void
+    {
+        $disk = (string) config('inspaya.media.disk');
+        if (! in_array($disk, app(MediaStorageManager::class)->names(), true)) {
+            $this->failures[] = 'MEDIA_DISK is "'.$disk.'". Use "public" or "cloudinary".';
+
+            return;
+        }
+
+        if ($disk === CloudinaryStorage::NAME) {
+            $this->cloudinaryUrlIsValid()
+                || $this->failures[] = 'MEDIA_DISK is "cloudinary" but CLOUDINARY_URL is missing or malformed '
+                    .'(expected cloudinary://<api key>:<api secret>@<cloud name>).';
+
+            config('inspaya.media.cloudinary.pdfs')
+                || $this->warnings[] = 'PDF uploads are refused on Cloudinary (MEDIA_CLOUDINARY_PDFS is false); '
+                    .'see docs/admin-media.md before enabling them.';
+        }
+    }
+
+    /** Rows stored on Cloudinary need its credentials even after MEDIA_DISK changes back. */
+    private function checkMediaRows(): void
+    {
+        if (! Media::query()->where('disk', CloudinaryStorage::NAME)->exists() || $this->cloudinaryUrlIsValid()) {
+            return;
+        }
+
+        if (config('inspaya.media.disk') !== CloudinaryStorage::NAME) {
+            $this->failures[] = 'Some media files are stored on Cloudinary but CLOUDINARY_URL is missing or malformed; '
+                .'their URLs cannot be built.';
+        }
+    }
+
+    /** Checks the shape only; the value is a secret and is never printed. */
+    private function cloudinaryUrlIsValid(): bool
+    {
+        return preg_match('~^cloudinary://[^:@/\s]+:[^@/\s]+@[A-Za-z0-9_-]+$~', (string) config('inspaya.media.cloudinary.url')) === 1;
     }
 
     private function checkDatabase(): bool

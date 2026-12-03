@@ -64,7 +64,7 @@
                         <tr>
                             <td data-label="Preview"><div>
                                 @if (str_starts_with($item->mime_type, 'image/'))
-                                    <img class="thumb" src="{{ Storage::disk($item->disk)->url($item->storage_path) }}"
+                                    <img class="thumb" src="{{ $item->url() }}"
                                          alt="{{ $item->alt_text }}" width="80" height="80" loading="lazy">
                                 @else
                                     <span class="file-badge" aria-hidden="true">PDF</span>

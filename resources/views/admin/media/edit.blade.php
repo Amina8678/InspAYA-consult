@@ -14,7 +14,7 @@
         <section class="panel" aria-labelledby="details-heading">
             <h2 id="details-heading">{{ $media->file_name }}</h2>
             @if ($isImage)
-                <img src="{{ Storage::disk($media->disk)->url($media->storage_path) }}" alt="{{ $media->alt_text }}"
+                <img src="{{ $media->url() }}" alt="{{ $media->alt_text }}"
                      @if ($media->width) width="{{ $media->width }}" @endif
                      @if ($media->height) height="{{ $media->height }}" @endif>
             @endif

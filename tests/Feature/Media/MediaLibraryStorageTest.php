@@ -4,6 +4,7 @@ namespace Tests\Feature\Media;
 
 use App\Models\AuditLog;
 use App\Models\BlogPost;
+use App\Models\Consultant;
 use App\Models\Media;
 use App\Models\User;
 use App\Services\Media\MediaLibrary;
@@ -274,5 +275,29 @@ class MediaLibraryStorageTest extends TestCase
         $this->assertSame(['public', 'cloudinary'], [$local->disk, $remote->disk]);
         $this->assertStringEndsWith('/storage/'.$local->storage_path, $manager->url($local));
         $this->assertStringStartsWith('https://res.cloudinary.com/', $manager->url($remote));
+    }
+
+    public function test_public_and_admin_pages_render_local_and_cloudinary_images_side_by_side(): void
+    {
+        $local = Media::factory()->create(['disk' => 'public', 'storage_path' => 'media/2026/12/local.jpg', 'alt_text' => 'Local']);
+        $remote = Media::factory()->create([
+            'disk' => 'cloudinary', 'storage_path' => 'media/2026/12/remote.jpg', 'alt_text' => 'Remote',
+            'remote_id' => 'media/2026/12/remote', 'remote_version' => 42, 'resource_type' => 'image',
+        ]);
+        Consultant::factory()->create(['photo_id' => $local->id]);
+        Consultant::factory()->create(['photo_id' => $remote->id]);
+        $remoteUrl = 'https://res.cloudinary.com/demo/image/upload/v42/media/2026/12/remote';
+
+        $this->get(route('consultants.index'))->assertOk()
+            ->assertSee('/storage/media/2026/12/local.jpg')
+            ->assertSee($remoteUrl);
+
+        $this->actingAs(User::factory()->withRole('super-admin')->create());
+        foreach (['admin.consultants.index', 'admin.media.index'] as $name) {
+            $this->get(route($name))->assertOk()
+                ->assertSee('/storage/media/2026/12/local.jpg')
+                ->assertSee($remoteUrl);
+        }
+        $this->get(route('admin.media.edit', $remote))->assertOk()->assertSee($remoteUrl);
     }
 }

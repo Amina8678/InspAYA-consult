@@ -3,7 +3,6 @@
 namespace App\View\Presenters;
 
 use App\Models\Media;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * The only shape in which an image reaches a view: a ready-to-use absolute
@@ -21,7 +20,7 @@ class MediaPresenter
         }
 
         return [
-            'url' => Storage::disk($media->disk)->url($media->storage_path),
+            'url' => $media->url(),
             'alt' => (string) $media->alt_text,
             'width' => $media->width,
             'height' => $media->height,

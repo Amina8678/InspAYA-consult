@@ -3,12 +3,14 @@
 namespace Tests\Feature\Console;
 
 use App\Models\CoreValue;
+use App\Models\Media;
 use App\Models\Page;
 use App\Models\Service;
 use App\Models\SiteSetting;
 use Database\Seeders\SiteSettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class LaunchCheckTest extends TestCase
@@ -219,6 +221,56 @@ class LaunchCheckTest extends TestCase
         Service::factory()->inactive()->create(['short_description' => '[PLACEHOLDER: awaiting copy]']);
         CoreValue::factory()->inactive()->create(['description' => '[PLACEHOLDER] x']);
 
+        $this->artisan('launch:check')->assertSuccessful();
+    }
+
+    public function test_an_unknown_media_disk_fails(): void
+    {
+        config(['inspaya.media.disk' => 's3']);
+
+        $this->assertFails('MEDIA_DISK is "s3"');
+    }
+
+    public static function badCloudinaryUrls(): array
+    {
+        return [
+            'missing' => [null],
+            'empty' => [''],
+            'wrong scheme' => ['https://key:Zq9Value@demo'],
+            'no secret' => ['cloudinary://key@demo'],
+            'no cloud name' => ['cloudinary://key:Zq9Value@'],
+            'trailing path' => ['cloudinary://key:Zq9Value@demo/x'],
+        ];
+    }
+
+    #[DataProvider('badCloudinaryUrls')]
+    public function test_cloudinary_needs_a_well_formed_url(?string $url): void
+    {
+        config(['inspaya.media.disk' => 'cloudinary', 'inspaya.media.cloudinary.url' => $url]);
+
+        $this->artisan('launch:check')
+            ->expectsOutputToContain('CLOUDINARY_URL is missing or malformed')
+            ->doesntExpectOutputToContain('Zq9Value')
+            ->assertExitCode(1);
+    }
+
+    public function test_cloudinary_with_a_valid_url_passes_and_warns_that_pdfs_are_off(): void
+    {
+        config(['inspaya.media.disk' => 'cloudinary', 'inspaya.media.cloudinary.url' => 'cloudinary://123:abc-DEF_9@demo-cloud']);
+
+        $this->artisan('launch:check')
+            ->expectsOutputToContain('MEDIA_CLOUDINARY_PDFS is false')
+            ->doesntExpectOutputToContain('abc-DEF_9')
+            ->assertSuccessful();
+    }
+
+    public function test_cloudinary_rows_need_the_url_after_switching_back_to_public(): void
+    {
+        Media::factory()->create(['disk' => 'cloudinary', 'remote_id' => 'media/2026/12/a', 'remote_version' => 1, 'resource_type' => 'image']);
+
+        $this->assertFails('stored on Cloudinary but CLOUDINARY_URL is missing');
+
+        config(['inspaya.media.cloudinary.url' => 'cloudinary://123:abc@demo']);
         $this->artisan('launch:check')->assertSuccessful();
     }
 

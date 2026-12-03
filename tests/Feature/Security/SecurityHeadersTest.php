@@ -59,6 +59,20 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringNotContainsString('https://', $csp);
     }
 
+    public function test_cloudinary_adds_only_its_delivery_host_to_img_src(): void
+    {
+        foreach ([
+            ['inspaya.media.disk' => 'cloudinary', 'inspaya.media.cloudinary.url' => null],
+            ['inspaya.media.disk' => 'public', 'inspaya.media.cloudinary.url' => 'cloudinary://k:s@demo'],
+        ] as $config) {
+            config($config);
+            $directives = array_map('trim', explode(';', $this->get('/')->headers->get('Content-Security-Policy')));
+
+            $this->assertContains("img-src 'self' https://res.cloudinary.com", $directives);
+            $this->assertSame(1, substr_count(implode(';', $directives), 'https://'));
+        }
+    }
+
     public function test_the_nonce_in_the_csp_header_matches_the_rendered_json_ld_scripts(): void
     {
         $response = $this->get('/')->assertOk();
