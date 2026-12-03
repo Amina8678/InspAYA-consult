@@ -223,7 +223,7 @@ Other everyday commands:
 - [docs/launch.md](docs/launch.md): `php artisan launch:check` and what the production seed publishes
 - [docs/admin-auth.md](docs/admin-auth.md): sign-in rules, throttling, password policy, email and queue setup, failed jobs, HSTS and trusted proxies
 - [docs/content-approval.md](docs/content-approval.md): how edits to live content are reviewed
-- [docs/admin-media.md](docs/admin-media.md): how uploads are validated, stored and served
+- [docs/admin-media.md](docs/admin-media.md): how uploads are validated, stored (local disk or Cloudinary, `MEDIA_DISK`) and served; `media:check`
 - [docs/frontend-contract.md](docs/frontend-contract.md): every public route, view and the data it receives
 - [docs/database/schema-plan.md](docs/database/schema-plan.md): the table-by-table schema and the decisions behind it
 - `.env.example` (local development) and `.env.production.example` (servers)

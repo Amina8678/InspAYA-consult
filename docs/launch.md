@@ -26,9 +26,17 @@ these remain:
 - an active service or core value, or a published page, still contains
   `[PLACEHOLDER]` text
 - `failed_jobs` is not empty (contact-form emails may not have been sent)
+- `MEDIA_DISK` is not `public` or `cloudinary`; or Cloudinary is in use (as
+  `MEDIA_DISK`, or by existing media rows) and `CLOUDINARY_URL` is missing or
+  not of the form `cloudinary://<key>:<secret>@<cloud>` (the value is never
+  printed)
 
 It only warns (exit code stays 0) about blank public contact details and
-meta description, no active services, and an unpublished Home page.
+meta description, no active services, an unpublished Home page, and PDF
+uploads being refused on Cloudinary (`MEDIA_CLOUDINARY_PDFS=false`).
+
+`php artisan media:check` is the media counterpart: also read-only, it lists
+media rows whose file is missing and stored files that no row uses.
 
 Run it after the config is final and the content is in, not before: run
 `php artisan config:cache` first, since it checks the values the app will use.

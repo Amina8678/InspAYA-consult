@@ -89,6 +89,7 @@ works.
    | `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | From Neon (direct host) |
    | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | From Brevo (section 8) |
    | `SUPER_ADMIN_NAME`, `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` | First admin; 12+ character password |
+   | `CLOUDINARY_URL` | Only when switching `MEDIA_DISK` to `cloudinary`: `cloudinary://<api key>:<api secret>@<cloud name>` from the Cloudinary console (docs/admin-media.md "Storage drivers") |
 
    Because both services read the same group, they cannot drift apart. The
    keys `BASIC_AUTH_*`, `STAGING_NOINDEX` and `PHP_FPM_MAX_CHILDREN` live on
@@ -124,8 +125,9 @@ records it lists for an apex domain. Add them at your DNS provider; Render
 issues the TLS certificate once the records resolve. Then set `APP_URL` to the
 final `https://` address in the environment group and redeploy (reset links,
 the sitemap and uploaded image URLs come from it). The CSP allows images only
-from the page's own origin (`img-src 'self'`), so if `APP_URL` is not the
-address visitors use, uploaded images are blocked. Raise `HSTS_MAX_AGE` only after
+from the page's own origin (`img-src 'self'`, plus `https://res.cloudinary.com`
+when `MEDIA_DISK=cloudinary` or `CLOUDINARY_URL` is set), so if `APP_URL` is
+not the address visitors use, locally stored images are blocked. Raise `HSTS_MAX_AGE` only after
 the domain has been stable on HTTPS for a while.
 
 ## 5. Staging protection

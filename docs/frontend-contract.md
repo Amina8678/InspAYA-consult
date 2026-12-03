@@ -112,9 +112,11 @@ sections, and the Open Graph image. There are **no** hard-coded image paths in
 the data. Static design assets (backgrounds that are part of the theme, icons in
 CSS) remain the frontend's own files.
 
-> How the URL is built (for information only): uploaded files are stored on the
-> public disk and served from `APP_URL/storage/<path>`. Always use the `url`
-> field; never construct this yourself.
+> How the URL is built (for information only): each file is served either from
+> the local public disk (`APP_URL/storage/<path>`) or from Cloudinary
+> (`https://res.cloudinary.com/...`), depending on where it was uploaded; both
+> kinds can appear on one page. Always use the `url` field; never construct
+> this yourself.
 
 ### SEO (`seo`)
 

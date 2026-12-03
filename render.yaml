@@ -6,7 +6,8 @@
 # `sync: false` there). Add them once to the `inspaya-shared` group in the
 # dashboard after the first sync: APP_KEY, APP_URL, DB_HOST, DB_DATABASE,
 # DB_USERNAME, DB_PASSWORD, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS,
-# SUPER_ADMIN_* (see .env.render.example).
+# SUPER_ADMIN_*, and CLOUDINARY_URL once MEDIA_DISK=cloudinary
+# (see .env.render.example).
 
 envVarGroups:
   - name: inspaya-shared
@@ -25,6 +26,10 @@ envVarGroups:
         value: "*"
       - key: SESSION_SECURE_COOKIE
         value: "true"
+      - key: MEDIA_DISK
+        value: public
+      - key: MEDIA_CLOUDINARY_PDFS
+        value: "false"
       - key: LOG_CHANNEL
         value: stderr
       - key: LOG_LEVEL

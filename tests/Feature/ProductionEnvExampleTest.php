@@ -35,7 +35,7 @@ class ProductionEnvExampleTest extends TestCase
     {
         $env = $this->values();
 
-        foreach (['APP_KEY', 'APP_URL', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'MAIL_HOST', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM_ADDRESS', 'TRUSTED_PROXIES', 'SUPER_ADMIN_PASSWORD'] as $key) {
+        foreach (['APP_KEY', 'APP_URL', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD', 'MAIL_HOST', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM_ADDRESS', 'TRUSTED_PROXIES', 'SUPER_ADMIN_PASSWORD', 'CLOUDINARY_URL'] as $key) {
             $this->assertSame('', $env[$key], $key.' must not ship with a value.');
         }
     }

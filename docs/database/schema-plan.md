@@ -140,9 +140,12 @@ The column is NOT NULL because every CMS user must have a role for authorization
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | bigint PK | | |
-| disk | string(50) | no | default `public`: the Laravel filesystem disk the file is on. Today always the local `public` disk (`storage/app/public`, served at `APP_URL/storage`), set by `MediaLibrary::DISK` |
+| disk | string(50) | no | default `public`: the `MediaStorage` driver holding the file, `public` (local `storage/app/public`, served at `APP_URL/storage`) or `cloudinary`. New uploads use `MEDIA_DISK`; each row keeps its own value, so rows stored before a switch still resolve |
 | file_name | string(255) | no | original client file name, for display only |
-| storage_path | string(255) | no | path on that disk, randomized (NFR-SEC-10), e.g. `media/2026/09/<uuid>.<ext>`. **unique**. URLs are built from `disk` + `storage_path` (`MediaPresenter`), never stored |
+| storage_path | string(255) | no | randomized logical path (NFR-SEC-10), e.g. `media/2026/09/<uuid>.<ext>`. **unique**. The file's path on the local disk; for Cloudinary rows the same logical path, kept so the column stays NOT NULL and unique. URLs are built by the row's driver (`Media::url()`), never stored |
+| remote_id | string(255) | yes | Cloudinary `public_id` (the logical path, without the extension for images). Null on local rows. **unique** with `resource_type` |
+| remote_version | unsigned bigint | yes | Cloudinary version, pinned in every delivery URL |
+| resource_type | string(10) | yes | Cloudinary resource type: `image`, or `raw` for PDFs. Null on local rows |
 | mime_type | string(100) | no | **index** (filter library by type) |
 | size | unsigned bigint | no | bytes |
 | width | unsigned int | yes | null for non-images |
