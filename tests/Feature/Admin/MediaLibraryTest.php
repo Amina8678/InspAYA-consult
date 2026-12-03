@@ -325,9 +325,10 @@ class MediaLibraryTest extends TestCase
         $this->assertSame('media', $log->entity_type);
         $this->assertSame('used.jpg', $log->old_values['file_name']);
         $this->assertEqualsCanonicalizing(['blog_post', 'site_setting', 'testimonial', 'page', 'page'], array_column($log->old_values['cleared_usages'], 'type'));
-        $this->assertContains(
-            ['type' => 'testimonial', 'id' => $testimonial->id, 'label' => 'Quoted person', 'field' => 'Photo'],
-            $log->old_values['cleared_usages'],
+        // assertEquals, not assertContains: MySQL's JSON type reorders keys.
+        $this->assertEquals(
+            [['type' => 'testimonial', 'id' => $testimonial->id, 'label' => 'Quoted person', 'field' => 'Photo']],
+            array_values(array_filter($log->old_values['cleared_usages'], fn ($u) => $u['type'] === 'testimonial')),
         );
     }
 

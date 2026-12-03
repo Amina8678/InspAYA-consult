@@ -20,7 +20,9 @@ class MediaUsageCoverageTest extends TestCase
     {
         $references = [];
 
-        foreach (Schema::getTableListing(schemaQualified: false) as $table) {
+        // Only this connection's own schema: on MySQL an unqualified listing
+        // returns every database on the server.
+        foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
             foreach (Schema::getForeignKeys($table) as $foreignKey) {
                 if ($foreignKey['foreign_table'] === 'media' && $foreignKey['foreign_columns'] === ['id']) {
                     $this->assertCount(1, $foreignKey['columns'], "{$table}: composite foreign key to media is not supported by MediaUsage.");
