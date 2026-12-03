@@ -14,6 +14,7 @@ use App\Notifications\EnquiryReceived;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -165,6 +166,57 @@ class DashboardTest extends TestCase
 
         $this->get(route('admin.dashboard'))->assertSee('Queued jobs (such as emails) have been waiting over 15 minutes (1 so far)')
             ->assertSee('queue worker may not be running');
+    }
+
+    public function test_a_released_retry_on_the_database_queue_gets_a_fresh_created_at_and_a_future_available_at(): void
+    {
+        // What the stuck-job alert relies on, checked against the real
+        // database queue rather than assumed.
+        $this->travelTo(now()->startOfMinute());
+        $queue = Queue::connection('database');
+        $queue->pushRaw(json_encode(['uuid' => 'x', 'displayName' => 'Probe', 'job' => 'Probe', 'maxTries' => null, 'data' => []]));
+        $original = DB::table('jobs')->sole();
+
+        $this->travel(5)->minutes();
+        $job = $queue->pop();
+        $job->release(3600);
+
+        $retry = DB::table('jobs')->sole();
+        $this->assertNotSame($original->id, $retry->id, 'release() re-inserts the job');
+        $this->assertSame(now()->timestamp, (int) $retry->created_at);
+        $this->assertSame(now()->addHour()->timestamp, (int) $retry->available_at);
+        $this->assertNull($retry->reserved_at);
+        $this->assertSame(1, (int) $retry->attempts);
+    }
+
+    public function test_a_retry_waiting_out_its_backoff_is_not_an_alert(): void
+    {
+        $this->as('administrator');
+        // Released 40 minutes ago with a 60-minute backoff: 20 minutes to go.
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 3, 'available_at' => now()->addMinutes(20)->timestamp, 'created_at' => now()->subMinutes(40)->timestamp]);
+
+        $this->get(route('admin.dashboard'))->assertDontSee('waiting over');
+    }
+
+    public function test_a_retry_overdue_since_its_backoff_ended_is_an_alert(): void
+    {
+        $this->as('administrator');
+        // Due 16 minutes ago and still unclaimed: no worker picked it up.
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 3, 'available_at' => now()->subMinutes(16)->timestamp, 'created_at' => now()->subMinutes(76)->timestamp]);
+
+        $this->get(route('admin.dashboard'))->assertSee('waiting over 15 minutes (1 so far)');
+    }
+
+    public function test_a_job_a_worker_reserved_recently_is_not_an_alert_but_one_reserved_long_ago_is(): void
+    {
+        $this->as('administrator');
+        $due = now()->subHour()->timestamp;
+        DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 1, 'reserved_at' => now()->subMinute()->timestamp, 'available_at' => $due, 'created_at' => $due]);
+
+        $this->get(route('admin.dashboard'))->assertDontSee('waiting over');
+
+        DB::table('jobs')->update(['reserved_at' => now()->subMinutes(30)->timestamp]);
+        $this->get(route('admin.dashboard'))->assertSee('waiting over 15 minutes (1 so far)');
     }
 
     public function test_a_recent_queue_backlog_is_not_an_alert(): void

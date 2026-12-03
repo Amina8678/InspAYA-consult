@@ -205,7 +205,15 @@ class DashboardController extends Controller
         }
 
         // A worker that is not running leaves jobs sitting here unsent.
-        $stuck = DB::table('jobs')->where('created_at', '<', now()->subMinutes(self::STUCK_JOB_MINUTES)->timestamp)->count();
+        // Lateness counts from available_at, not created_at: a retry is
+        // re-inserted with created_at = now and available_at = now + backoff
+        // (up to 60 minutes for contact emails), and is not late while it
+        // waits. A job a worker reserved recently is being processed.
+        $threshold = now()->subMinutes(self::STUCK_JOB_MINUTES)->timestamp;
+        $stuck = DB::table('jobs')
+            ->where('available_at', '<', $threshold)
+            ->where(fn ($q) => $q->whereNull('reserved_at')->orWhere('reserved_at', '<', $threshold))
+            ->count();
         if ($stuck > 0) {
             $alerts[] = 'Queued jobs (such as emails) have been waiting over '.self::STUCK_JOB_MINUTES." minutes ({$stuck} so far). The queue worker may not be running.";
         }
