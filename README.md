@@ -2,7 +2,8 @@
 
 The InspAya Consult website: a public site (home, services, consultants,
 insights, contact) and an admin CMS behind `/admin`. Laravel 13, PHP 8.4+,
-Blade views, MySQL in production (SQLite locally). There is **no frontend build
+Blade views, PostgreSQL in production (Neon; MySQL 8 is also supported), SQLite
+locally and in the default test run. There is **no frontend build
 step**: the CSS and JS in `public/css`, `public/js` and `public/admin-assets`
 are plain committed files, and there is no Node, Vite or Tailwind.
 
@@ -14,9 +15,10 @@ Putting it on a server? Go straight to **[docs/deployment.md](docs/deployment.md
 
 | Tool | Version |
 |---|---|
-| PHP | **8.4 or newer**, with `pdo_sqlite` (local/tests), `pdo_mysql` (MySQL), `mbstring`, `openssl`, `fileinfo`, `dom` |
+| PHP | **8.4 or newer**, with `pdo_sqlite` (local/tests), `pdo_pgsql` (PostgreSQL) or `pdo_mysql` (MySQL), `mbstring`, `openssl`, `fileinfo`, `dom`, `intl` |
 | Composer | 2.x |
-| MySQL | 8.0+ (or MariaDB 10.6+). Optional locally: SQLite is the default. Needed to run the tests the way CI does. |
+| PostgreSQL | 16+ (production target, e.g. Neon). Optional locally: SQLite is the default. Needed to run the tests the way CI does. |
+| MySQL | 8.0+ (or MariaDB 10.6+). Also supported, and also tested in CI. |
 
 Check with `php -v` and `composer -V`.
 
@@ -56,8 +58,8 @@ demo content** (pages, consultants, blog posts, testimonials, FAQs) so every
 public page has something to show. In production it adds none of that and
 publishes nothing placeholder; see [docs/launch.md](docs/launch.md).
 
-To use MySQL locally instead, set `DB_CONNECTION=mysql` and the `DB_*` lines in
-`.env`, then run `php artisan migrate:fresh --seed`. `migrate:fresh` wipes
+To use PostgreSQL or MySQL locally instead, set `DB_CONNECTION=pgsql` (or
+`mysql`) and the `DB_*` lines in `.env`, then run `php artisan migrate:fresh --seed`. `migrate:fresh` wipes
 every table: never run it against a real database.
 
 ---
@@ -156,11 +158,17 @@ composer test                         # same as: php artisan test
 vendor/bin/pint --test                # code style, as CI checks it
 ```
 
-CI also runs the whole suite against **MySQL 8**, where the four row-lock and
-concurrency tests (skipped on SQLite) really run. To do the same locally, create an empty
-database whose name **ends in `_testing`** (`tests/TestCase.php` refuses
-anything else, because `RefreshDatabase` wipes the target) and pass the
-connection as environment variables:
+CI also runs the whole suite against **MySQL 8** and **PostgreSQL 16**. On
+SQLite, five tests are skipped on purpose: four row-lock and concurrency tests
+(SQLite has no `FOR UPDATE`) and the connection-recovery test (SQLite has no
+server process to kill). They really run on MySQL and PostgreSQL, where any
+skip fails the run (`--fail-on-skipped`).
+
+`tests/TestCase.php` refuses to run against anything but SQLite in memory, a
+SQLite file under `tests/` or `storage/framework/testing/`, or a database
+whose name **ends in `_testing`**, because `RefreshDatabase` wipes the target.
+Create an empty throwaway database and pass the connection as environment
+variables:
 
 ```bash
 mysql -uroot -e "CREATE DATABASE inspaya_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
@@ -170,10 +178,18 @@ DB_DATABASE=inspaya_testing DB_USERNAME=root DB_PASSWORD= \
 vendor/bin/phpunit --fail-on-skipped
 ```
 
+```bash
+createdb inspaya_testing
+
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5432 \
+DB_DATABASE=inspaya_testing DB_USERNAME=$USER DB_PASSWORD= \
+vendor/bin/phpunit --fail-on-skipped
+```
+
 Exports like these override `.env`, so your development database is never
 touched. Use `PAO_DISABLE=1` before the command for plain PHPUnit output.
 `.github/workflows/ci.yml` shows the full setup, including a migrate and seed
-run against MySQL before the tests.
+run before the tests.
 
 Other everyday commands:
 
@@ -191,7 +207,7 @@ Other everyday commands:
 | Symptom | Fix |
 |---|---|
 | `Cannot seed the Super Admin: set SUPER_ADMIN_…` | Fill in all four `SUPER_ADMIN_*` values in `.env` (password 12+ characters), then `php artisan db:seed`. |
-| `Refusing to run tests against [...]` | You are pointed at a real database. Use SQLite or a database whose name ends in `_testing`. |
+| `Refusing to run tests against [...]` | You are pointed at a real database. Use SQLite in memory (the default), a SQLite file under `tests/`, or a database whose name ends in `_testing`. |
 | Uploaded images don't show | `php artisan storage:link`, and make `APP_URL` match the address in your browser. |
 | No reset or contact emails | Start `php artisan queue:work`; locally read `storage/logs/laravel.log`. In production see the failed-jobs section of [docs/admin-auth.md](docs/admin-auth.md). |
 | `No application encryption key` | `php artisan key:generate` |

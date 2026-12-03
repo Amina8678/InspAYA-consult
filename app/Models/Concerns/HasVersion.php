@@ -11,9 +11,10 @@ use Illuminate\Database\Query\Expression;
  * so it is atomic and covers every Eloquent save, `update()` and `touch()`
  * on a model instance. Writes that bypass model events (query-builder
  * updates, or relation-only changes such as a tag sync that leaves the row
- * itself untouched) must call bumpVersion() or `incrementVersionWhere()`
- * themselves; the places that do are listed in docs/content-approval.md and
- * covered by VersionedRecordsTest.
+ * itself untouched) must count the change themselves: bumpVersion() on an
+ * instance, or `'version' => DB::raw('version + 1')` in a query-builder
+ * update. The places that do are listed in docs/content-approval.md, and
+ * RecordVersionTest fails on any new write path that bypasses the model.
  */
 trait HasVersion
 {

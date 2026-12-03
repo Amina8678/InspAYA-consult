@@ -75,7 +75,13 @@ Editors still edit directly.
   orphans (from before that was added) are skipped in the queue and on the
   dashboard, and their review URL returns 404.
 - Sharing image, featured image and similar media fields are included in the
-  revision like any other field.
+  revision like any other field. If a proposed image is deleted from the media
+  library before review, the deletion takes it out of the proposal and the
+  review screen lists it ("An image this change proposed was deleted…").
+- **Something the change refers to no longer exists.** Approval checks that
+  every proposed image is still an image in the library, and turns a
+  foreign-key error (a deleted category or tag) into a message instead of a
+  500. Nothing is applied; only **Reject** makes sense then.
 - Slug changes go through the same path, so a live URL never changes until
   approved.
 

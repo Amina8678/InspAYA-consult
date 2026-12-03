@@ -41,15 +41,21 @@ Every upload, edit and delete is written to the audit log (FR-ADM-12).
 
 The delete page lists every usage before anything happens:
 
-- blog post featured images, consultant photos, core value icons and image
-  settings (logo, footer images, default Open Graph image), which are real
-  foreign keys;
+- every real foreign key to `media.id`: blog post featured images, page sharing
+  images, consultant photos, core value icons, testimonial photos and image
+  settings (logo, footer images, default Open Graph image). The list is
+  `MediaUsage::FOREIGN_KEYS`; `MediaUsageCoverageTest` reads the schema and
+  fails if a new foreign key to media is not in it;
 - **media IDs inside page sections** (`pages.structured_content`, any key ending
-  in `_media_id`), which the database can't track.
+  in `_media_id`), which the database can't track;
+- **pending revisions** that propose the file (a featured or sharing image, or
+  a section image). The reference is taken out of the proposal and the review
+  screen says which image was removed (see docs/content-approval.md).
 
 The user has to tick a confirmation box. Then, in one transaction, every usage
-is set to `null`, the row is deleted, and the file is removed. An audit log
-`deleted` entry records the file details and the list of cleared usages.
+is cleared, the row is deleted and the audit log `deleted` entry (file details
+and the list of cleared usages) is written; only after that commits is the
+file removed. If the audit entry cannot be written, nothing is deleted.
 
 ## Deployment requirements
 

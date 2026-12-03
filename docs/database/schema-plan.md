@@ -15,7 +15,7 @@ views and routes are **not** touched.
 |---|---|
 | Strategy | Replace existing CMS migrations; do not layer alter-migrations. |
 | Primary keys | `id()` (unsigned big int, auto-increment) on every entity table; composite PKs on pure pivots. |
-| Status columns | `string(20)` in the DB + PHP backed enum cast on the model. Not a native `ENUM` column: new states need no migration, and it behaves the same on MySQL and on the SQLite test DB. |
+| Status columns | `string(20)` in the DB + PHP backed enum cast on the model. Not a native `ENUM` column: new states need no migration, and it behaves the same on PostgreSQL, MySQL and the SQLite test DB. |
 | Ordering | `sort_order` (unsigned int, default 0). The name `order` is never used. |
 | Booleans | `is_*` prefix (`is_active`, `is_lead`). |
 | Slugs | `string(191)`, **unique index** on every table that has a slug. |
@@ -140,9 +140,9 @@ The column is NOT NULL because every CMS user must have a role for authorization
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | bigint PK | | |
-| disk | string(50) | no | default `public` |
+| disk | string(50) | no | default `public`: the Laravel filesystem disk the file is on. Today always the local `public` disk (`storage/app/public`, served at `APP_URL/storage`), set by `MediaLibrary::DISK` |
 | file_name | string(255) | no | original client file name, for display only |
-| storage_path | string(255) | no | randomized path (NFR-SEC-10), e.g. `media/2026/09/<uuid>.<ext>`. **unique** |
+| storage_path | string(255) | no | path on that disk, randomized (NFR-SEC-10), e.g. `media/2026/09/<uuid>.<ext>`. **unique**. URLs are built from `disk` + `storage_path` (`MediaPresenter`), never stored |
 | mime_type | string(100) | no | **index** (filter library by type) |
 | size | unsigned bigint | no | bytes |
 | width | unsigned int | yes | null for non-images |
@@ -466,6 +466,10 @@ how that is (or isn't) represented.
 | 30 | `enquiries.delete` | ✓ | ✓ | | | ″ | |
 | 31 | `enquiries.export` | ✓ | ✓ | | | ″ + FR-ADM-10 | |
 | 32 | `audit-logs.view` | ✓ | ✓ | | | View audit logs (Full / Full / No / No) | |
+| 33 | `testimonials.edit` | ✓ | ✓ | ✓ | | *(no §7 row; stage 17)* | mapped like `values.edit` |
+| 34 | `testimonials.manage` | ✓ | ✓ | | | *(no §7 row; stage 17)* | create, delete, reorder, activate |
+| 35 | `faqs.edit` | ✓ | ✓ | ✓ | | *(no §7 row; stage 17)* | mapped like `values.edit` |
+| 36 | `faqs.manage` | ✓ | ✓ | | | *(no §7 row; stage 17)* | create, delete, reorder, activate |
 
 Super Admin is seeded with **all** permissions explicitly.
 
@@ -543,8 +547,8 @@ scheduling and Editor approval deferred.
 
 ## 10. Assumptions
 
-1. MySQL 8 / MariaDB 10.6+ in production. SQLite in-memory for tests (per `phpunit.xml`; Laravel enables FK enforcement there by default).
-2. `utf8mb4` everywhere. 191-char slugs keep unique indexes within key-length limits.
+1. PostgreSQL 16+ in production (Neon). MySQL 8 / MariaDB 10.6+ is also supported. CI runs the suite on SQLite (in memory, per `phpunit.xml`; Laravel enables FK enforcement there by default), MySQL 8 and PostgreSQL 16. (The original plan assumed MySQL; the move to PostgreSQL needed no schema change.)
+2. UTF-8 everywhere (`utf8mb4` on MySQL). 191-char slugs keep unique indexes within MySQL's key-length limits.
 3. Users are deactivated (`status = inactive`), not deleted, in normal operation. This is why RESTRICT on `author_id` and `role_id` is acceptable.
 4. No existing production data needs preserving. `migrate:fresh` is acceptable.
 5. Placeholder content is clearly marked as placeholder and doesn't pretend to be approved client copy (App. B).

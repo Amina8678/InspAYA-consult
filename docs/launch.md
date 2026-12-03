@@ -14,6 +14,12 @@ these remain:
   `MAIL_FROM_ADDRESS` is empty or an example.com address
 - `TRUSTED_PROXIES` is empty. If the app serves HTTPS itself with no proxy in
   front, run `php artisan launch:check --direct-tls` to say so
+- the database cannot be reached or is not migrated, or the PHP PDO extension
+  for the configured connection is not loaded
+- the connection to a **remote** database could be unencrypted: PostgreSQL with
+  `DB_SSLMODE` other than `require`, `verify-ca` or `verify-full` (`prefer`, the
+  default, can fall back to plaintext), or MySQL without `MYSQL_ATTR_SSL_CA`.
+  Local hosts (`127.0.0.1`, `::1`, `localhost`, a socket) are not checked
 - any site setting still contains a placeholder or an example.com address, or
   "Send new enquiries to" is empty
 - the Privacy Policy or Terms of Service page is not published

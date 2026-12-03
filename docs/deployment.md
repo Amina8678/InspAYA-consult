@@ -192,7 +192,7 @@ When running against Neon serverless PostgreSQL in production:
 
 1. **Endpoint**: Always use the **direct (non-pooler)** host (e.g. `ep-xyz.us-east-2.aws.neon.tech`), **not** the pooled host (`ep-xyz-pooler.us-east-2.aws.neon.tech`). Transaction poolers (PgBouncer) interfere with session variables, advisory locks, prepared statement caching, and database migrations/row locking (`FOR UPDATE`).
 2. **SSL Mode**: Neon requires encrypted connections. Set `DB_SSLMODE=require` in `.env`.
-3. **Idle suspend & connection recovery**: Neon computes suspend automatically after an inactivity timeout (default 5 minutes). When compute is suspended, established TCP connections are dropped by the server (`server closed the connection unexpectedly`). On the next request or worker job, Neon automatically wakes compute up (typical latency 500ms to 2s cold start). The application's database connection runner detects the severed socket, re-establishes the connection, and transparently retries the query without bubbling an error to the user.
+3. **Idle suspend & connection recovery**: Neon computes suspend automatically after an inactivity timeout (default 5 minutes). When compute is suspended, established TCP connections are dropped by the server (`server closed the connection unexpectedly`). On the next request or worker job, Neon automatically wakes compute up (typical latency 500ms to 2s cold start). Laravel recognises the dropped-connection error, reconnects and re-runs the failed query, so a request that starts after a suspend just waits for the wake-up. It does **not** retry a query inside an open transaction: that request fails and the visitor has to try again (see [render.md](render.md) §6).
 
 ## 4. First deploy
 
@@ -264,7 +264,7 @@ After the first sign-in: change the Super Admin password in the CMS, delete
 
 Contact-form emails and password-reset emails are queued. **Without a running
 worker nobody receives them and nothing reports an error.** (The dashboard
-warns Admins when a job has waited over 15 minutes; do not rely on that alone.)
+warns Admins when a job has been due for over 15 minutes; do not rely on that alone.)
 
 `/etc/supervisor/conf.d/inspaya-worker.conf`:
 

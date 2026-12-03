@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Every reference to a media row is SET NULL on delete: removing a file blanks
- * the image on posts, consultants, core values and settings. Media ids inside
- * pages.structured_content are not foreign keys and are not cleared.
+ * Every foreign key to a media row is SET NULL on delete. Deleting through
+ * MediaLibrary::delete() also clears the references the database cannot see
+ * (media ids inside pages.structured_content and in pending revisions'
+ * proposed changes), via MediaUsage, and lists every usage first.
  */
 class Media extends Model
 {

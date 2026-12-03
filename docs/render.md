@@ -123,7 +123,9 @@ records: a `CNAME` to the `onrender.com` host for a subdomain, or the `A`
 records it lists for an apex domain. Add them at your DNS provider; Render
 issues the TLS certificate once the records resolve. Then set `APP_URL` to the
 final `https://` address in the environment group and redeploy (reset links,
-sitemap and the CSP image host come from it). Raise `HSTS_MAX_AGE` only after
+the sitemap and uploaded image URLs come from it). The CSP allows images only
+from the page's own origin (`img-src 'self'`), so if `APP_URL` is not the
+address visitors use, uploaded images are blocked. Raise `HSTS_MAX_AGE` only after
 the domain has been stable on HTTPS for a while.
 
 ## 5. Staging protection

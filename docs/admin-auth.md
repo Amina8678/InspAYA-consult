@@ -112,7 +112,7 @@ because from the app's point of view the job was queued successfully; it is
 simply never picked up. This is a launch-day failure mode with zero
 diagnostic signal of its own — confirm a queue worker is running as part of
 the deployment checklist, not after someone reports a missing email. (The
-dashboard now warns Admins once a queued job has waited over 15 minutes; see
+dashboard now warns Admins once a queued job has been due for over 15 minutes; see
 below. That is a backstop, not a substitute for checking.)
 
 ### Failed and stuck jobs
@@ -131,7 +131,7 @@ What staff see on the dashboard:
 |---|---|---|
 | "N contact-form notifications to the company could not be emailed…" (links to the inbox) | `EnquiryReceived` failed for good: nobody was emailed about those enquiries. Open the inbox and look for any you have not seen. | Anyone who can view enquiries |
 | "N background jobs failed…" | Any other failed job, including visitor confirmation emails (named separately). | Admins (`settings.manage`) |
-| "Queued jobs… have been waiting over 15 minutes" | The worker is almost certainly not running (or is stuck). | Admins |
+| "Queued jobs… have been waiting over 15 minutes" | A job has been due (past its `available_at`) for over 15 minutes and no worker has taken it, or a worker took it over 15 minutes ago and never finished. The worker is almost certainly not running (or is stuck). A retry waiting out its backoff (up to 60 minutes) does not count. | Admins |
 
 On the server:
 
@@ -225,7 +225,11 @@ still set it explicitly:
 
 NFR-SEC-09 (HTTPS redirect, security headers, CSP) is implemented as of this
 stage (`ForceHttps`, `SecurityHeaders` middleware, applied to every request in
-`bootstrap/app.php`). Two things this code cannot do for you:
+`bootstrap/app.php`). They are prepended to the global middleware in this
+order: `TrustProxies`, then `SecurityHeaders`, then `ForceHttps`. Trusting the
+proxy first lets `ForceHttps` see the real scheme; `SecurityHeaders` wraps
+`ForceHttps`, so even the HTTPS redirect carries the security headers. Two
+things this code cannot do for you:
 
 - **`ForceHttps` only redirects in the `production` environment**, and only
   acts on `$request->secure()`. If production sits behind a reverse proxy or
