@@ -31,6 +31,9 @@ class Media extends Model
         'disk',
         'file_name',
         'storage_path',
+        'remote_id',
+        'remote_version',
+        'resource_type',
         'mime_type',
         'size',
         'width',
@@ -46,6 +49,7 @@ class Media extends Model
     {
         return [
             'size' => 'integer',
+            'remote_version' => 'integer',
             'width' => 'integer',
             'height' => 'integer',
         ];
