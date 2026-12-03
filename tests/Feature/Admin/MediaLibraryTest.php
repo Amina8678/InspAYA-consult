@@ -10,6 +10,7 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\Role;
 use App\Models\SiteSetting;
+use App\Models\Testimonial;
 use App\Models\User;
 use App\Services\Media\FileInspector;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -270,6 +271,7 @@ class MediaLibraryTest extends TestCase
         Consultant::factory()->create(['name' => 'Consultant using it', 'photo_id' => $media->id]);
         CoreValue::factory()->create(['title' => 'Value using it', 'icon_id' => $media->id]);
         SiteSetting::factory()->create(['key' => 'branding.logo', 'type' => 'media', 'media_id' => $media->id]);
+        Testimonial::factory()->create(['author_name' => 'Testimonial author', 'photo_id' => $media->id]);
         Page::factory()->create(['title' => 'Home page', 'structured_content' => [
             ['type' => 'hero', 'data' => ['background_media_id' => $media->id]],
             ['type' => 'text', 'data' => ['body' => 'no image']],
@@ -277,8 +279,8 @@ class MediaLibraryTest extends TestCase
         Page::factory()->create(['title' => 'Other page', 'structured_content' => [['type' => 'hero', 'data' => ['background_media_id' => $media->id + 1]]]]);
 
         $this->get(route('admin.media.delete', $media))->assertOk()
-            ->assertSee('used in 5 places')
-            ->assertSeeInOrder(['Post using it', 'Consultant using it', 'Value using it', 'branding.logo', 'Home page', 'Section 1 (hero): background_media_id'])
+            ->assertSee('used in 6 places')
+            ->assertSeeInOrder(['Post using it', 'Consultant using it', 'Value using it', 'branding.logo', 'Testimonial author', 'Home page', 'Section 1 (hero): background_media_id'])
             ->assertDontSee('Other page');
     }
 
@@ -299,6 +301,7 @@ class MediaLibraryTest extends TestCase
         $media = Media::sole();
         $post = BlogPost::factory()->create(['featured_image_id' => $media->id]);
         $setting = SiteSetting::factory()->media()->create(['media_id' => $media->id]);
+        $testimonial = Testimonial::factory()->create(['author_name' => 'Quoted person', 'photo_id' => $media->id]);
         $page = Page::factory()->create(['structured_content' => [
             ['type' => 'hero', 'data' => ['heading' => 'Hi', 'background_media_id' => $media->id]],
             ['type' => 'feature', 'data' => ['background_media_id' => (string) $media->id]],
@@ -306,12 +309,13 @@ class MediaLibraryTest extends TestCase
 
         $this->delete(route('admin.media.destroy', $media), ['confirm' => '1'])
             ->assertRedirect(route('admin.media.index'))
-            ->assertSessionHas('status', 'Deleted "used.jpg" and removed it from 4 places.');
+            ->assertSessionHas('status', 'Deleted "used.jpg" and removed it from 5 places.');
 
         $this->assertModelMissing($media);
         Storage::disk('public')->assertMissing($media->storage_path);
         $this->assertNull($post->fresh()->featured_image_id);
         $this->assertNull($setting->fresh()->media_id);
+        $this->assertNull($testimonial->fresh()->photo_id);
         $content = $page->fresh()->structured_content;
         $this->assertNull($content[0]['data']['background_media_id']);
         $this->assertSame('Hi', $content[0]['data']['heading']);
@@ -320,7 +324,11 @@ class MediaLibraryTest extends TestCase
         $log = AuditLog::firstWhere('action', 'deleted');
         $this->assertSame('media', $log->entity_type);
         $this->assertSame('used.jpg', $log->old_values['file_name']);
-        $this->assertEqualsCanonicalizing(['blog_post', 'site_setting', 'page', 'page'], array_column($log->old_values['cleared_usages'], 'type'));
+        $this->assertEqualsCanonicalizing(['blog_post', 'site_setting', 'testimonial', 'page', 'page'], array_column($log->old_values['cleared_usages'], 'type'));
+        $this->assertContains(
+            ['type' => 'testimonial', 'id' => $testimonial->id, 'label' => 'Quoted person', 'field' => 'Photo'],
+            $log->old_values['cleared_usages'],
+        );
     }
 
     // Access per role (plan §6 rows 23–26) ---------------------------------

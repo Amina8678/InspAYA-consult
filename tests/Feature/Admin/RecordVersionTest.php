@@ -187,6 +187,8 @@ class RecordVersionTest extends TestCase
 
             if (preg_match("/DB::table\\(['\"](pages|blog_posts)['\"]\\)/", $code)
                 || preg_match('/\\b(Page|BlogPost)::[^;]*->(update|delete|increment|decrement|upsert|insert|insertOrIgnore|truncate)\\(/s', $code)
+                // A write through a class held in a variable could be either.
+                || preg_match('/\\$\\w+(\\[[^\\]]*\\])*::[^;]*->(update|delete|increment|decrement|upsert|insert|insertOrIgnore|truncate)\\(/s', $code)
                 || preg_match('/->(saveQuietly|updateQuietly|withoutEvents|timestamps\\(false\\))/', $code)
                 || str_contains($code, 'withoutEvents')) {
                 $found[] = $relative;
