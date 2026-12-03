@@ -174,10 +174,15 @@ class PageController extends Controller
             'confirm.accepted' => 'Confirm that you want to delete this page.',
         ]);
 
-        $before = $page->only(self::AUDITED);
-        DB::transaction(fn () => $page->delete());
+        // The audit row is written in the same transaction: no delete
+        // without its log entry, and no entry for a delete that rolled back.
+        DB::transaction(function () use ($request, $page) {
+            $locked = Page::query()->whereKey($page->id)->lockForUpdate()->firstOrFail();
+            $before = $locked->only(self::AUDITED);
+            $locked->delete();
 
-        $this->audit->record('deleted', $request->user(), $page, $before);
+            $this->audit->record('deleted', $request->user(), $locked, $before);
+        });
 
         return redirect()->route('admin.pages.index')->with('status', 'Deleted "'.$page->title.'".');
     }

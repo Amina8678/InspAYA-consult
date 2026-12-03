@@ -186,10 +186,15 @@ class BlogPostController extends Controller
             'confirm.accepted' => 'Confirm that you want to delete this post.',
         ]);
 
-        $before = $post->only(self::AUDITED) + ['tags' => $this->tagsOf($post)];
-        DB::transaction(fn () => $post->delete());
+        // The audit row is written in the same transaction: no delete
+        // without its log entry, and no entry for a delete that rolled back.
+        DB::transaction(function () use ($request, $post) {
+            $locked = BlogPost::query()->whereKey($post->id)->lockForUpdate()->firstOrFail();
+            $before = $locked->only(self::AUDITED) + ['tags' => $this->tagsOf($locked)];
+            $locked->delete();
 
-        $this->audit->record('deleted', $request->user(), $post, $before);
+            $this->audit->record('deleted', $request->user(), $locked, $before);
+        });
 
         return redirect()->route('admin.posts.index')->with('status', 'Deleted "'.$post->title.'".');
     }

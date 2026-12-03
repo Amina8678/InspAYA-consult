@@ -122,9 +122,10 @@ class MediaController extends Controller
         ]);
 
         $before = $this->auditValues($media);
-        $usages = $this->library->delete($media);
-
-        $this->audit->record('deleted', $request->user(), $media, $before + ['cleared_usages' => $usages]);
+        // Audited inside the delete transaction, before the file is removed.
+        $usages = $this->library->delete($media, function (array $usages) use ($request, $media, $before) {
+            $this->audit->record('deleted', $request->user(), $media, $before + ['cleared_usages' => $usages]);
+        });
 
         return redirect()->route('admin.media.index')->with('status', sprintf(
             'Deleted "%s"%s.',

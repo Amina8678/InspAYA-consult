@@ -4,6 +4,7 @@ namespace App\Services\Media;
 
 use App\Models\Media;
 use App\Models\User;
+use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -101,15 +102,23 @@ class MediaLibrary
 
     /**
      * Clears every usage (plan §3.6), deletes the row, then the file.
+     * $inTransaction runs with the cleared usages inside the same database
+     * transaction (for the audit entry); if it throws, nothing is deleted.
      *
+     * @param  (Closure(list<array{type: string, id: int, label: string, field: string}>): void)|null  $inTransaction
      * @return list<array{type: string, id: int, label: string, field: string}> the usages that were cleared
      */
-    public function delete(Media $media): array
+    public function delete(Media $media, ?Closure $inTransaction = null): array
     {
-        $usages = DB::transaction(function () use ($media) {
+        $usages = DB::transaction(function () use ($media, $inTransaction) {
+            Media::query()->whereKey($media->id)->lockForUpdate()->firstOrFail();
             $usages = $this->usage->find($media);
             $this->usage->clear($media);
             $media->delete();
+
+            if ($inTransaction !== null) {
+                $inTransaction($usages);
+            }
 
             return $usages;
         });
