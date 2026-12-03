@@ -41,7 +41,11 @@ jobs:
     name: Security audit (Composer)
     runs-on: ubuntu-latest
     steps:
+      # A scheduled run always uses main's copy of this file and checks out
+      # main. Audit dev instead: dev is what gets deployed.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
 
       - uses: shivammathur/setup-php@v2
         with:
