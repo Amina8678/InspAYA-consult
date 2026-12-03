@@ -2,11 +2,13 @@
 
 namespace Tests;
 
+use App\Services\Media\Storage\CloudinaryClient;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\ParallelTesting;
 use RuntimeException;
+use Tests\Support\FakeCloudinaryClient;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -28,6 +30,10 @@ abstract class TestCase extends BaseTestCase
         ParallelTesting::resolveTokenUsing(
             fn () => $_SERVER['TEST_TOKEN'] ?? $app['config']->get('database.default'),
         );
+
+        // Never reach Cloudinary from the suite; the opt-in live tests
+        // (group cloudinary-live) build their own SDK client.
+        $app->instance(CloudinaryClient::class, new FakeCloudinaryClient);
 
         return $app;
     }

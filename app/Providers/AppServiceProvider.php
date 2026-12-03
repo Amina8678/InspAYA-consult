@@ -21,6 +21,11 @@ use App\Models\SiteSetting;
 use App\Models\Tag;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Services\Media\Storage\CloudinaryClient;
+use App\Services\Media\Storage\CloudinaryStorage;
+use App\Services\Media\Storage\LocalPublicStorage;
+use App\Services\Media\Storage\MediaStorageManager;
+use App\Services\Media\Storage\SdkCloudinaryClient;
 use App\Support\SiteSettings;
 use App\View\Composers\SiteLayoutComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -49,6 +54,15 @@ class AppServiceProvider extends ServiceProvider
         // never serve stale settings).
         $this->app->scoped(SiteSettings::class);
         $this->app->scoped(SiteLayoutComposer::class);
+
+        $this->app->singleton(CloudinaryClient::class, fn () => new SdkCloudinaryClient(config('inspaya.media.cloudinary.url')));
+        $this->app->singleton(MediaStorageManager::class, fn ($app) => new MediaStorageManager([
+            LocalPublicStorage::NAME => fn () => new LocalPublicStorage,
+            CloudinaryStorage::NAME => fn () => new CloudinaryStorage(
+                $app->make(CloudinaryClient::class),
+                (bool) config('inspaya.media.cloudinary.pdfs'),
+            ),
+        ], (string) config('inspaya.media.disk')));
     }
 
     /**
