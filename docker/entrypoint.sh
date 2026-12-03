@@ -5,8 +5,11 @@
 # Anything else (`php artisan ...`, `bash`) is run as given, so Render's
 # pre-deploy command and shell keep working through the same entrypoint.
 #
-# This script never touches the database schema or its data (no migrations,
-# no seeding): those are a pre-deploy step and a one-time manual step.
+# Role `web-migrate` is `web` preceded by `php artisan migrate --force`, for
+# hosts without a pre-deploy step (Render's free plan): set it as the Docker
+# Command. A failed migration stops the container, so the previous deploy
+# keeps serving. Plain `web` and `worker` never touch the schema, and nothing
+# here ever seeds.
 set -euo pipefail
 
 cd /var/www/html
@@ -15,6 +18,10 @@ role="${1:-${APP_ROLE:-web}}"
 
 case "$role" in
     web | worker) ;;
+    web-migrate)
+        migrate_first=1
+        role=web
+        ;;
     *) exec "$@" ;;
 esac
 
@@ -74,6 +81,9 @@ if [ "$role" = "web" ]; then
     as_app php artisan storage:link --force
 
     build_caches
+    if [ "${migrate_first:-0}" = 1 ]; then
+        as_app php artisan migrate --force
+    fi
     exec supervisord -n -c /etc/supervisor/supervisord-web.conf
 fi
 

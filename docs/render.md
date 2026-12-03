@@ -97,6 +97,13 @@ works.
 4. Trigger a deploy. The pre-deploy command `php artisan migrate --force` runs
    in a one-off container first; the web service only goes live if it
    succeeds and `/up` answers.
+
+   **Free instance (no pre-deploy command, no Shell):** set the web service's
+   **Settings > Docker Command** to the single word `web-migrate`. The
+   container then runs `php artisan migrate --force` before starting; if it
+   fails, the deploy fails and the previous version keeps serving. Do not
+   type a `bash -c "..."` line there: Render passes the quotes through
+   literally and the container exits with status 127.
 5. **Seed once**, from the web service's **Shell** tab (never in a start or
    pre-deploy command, so a redeploy can never re-seed):
 

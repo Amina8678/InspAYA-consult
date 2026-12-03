@@ -60,7 +60,12 @@ class RenderBlueprintTest extends TestCase
         $this->assertStringContainsString('mountPath: /var/www/html/storage/app/public', $web);
         $this->assertStringNotContainsString('db:seed', $this->yaml);
         $this->assertStringNotContainsString('db:seed', file_get_contents($this->root.'/docker/entrypoint.sh'));
-        $this->assertStringNotContainsString('migrate', file_get_contents($this->root.'/docker/entrypoint.sh'));
+
+        // The only migration in the entrypoint is the opt-in web-migrate role.
+        $entrypoint = file_get_contents($this->root.'/docker/entrypoint.sh');
+        $this->assertSame(1, preg_match_all('/^[^#\n]*artisan migrate/m', $entrypoint));
+        $this->assertMatchesRegularExpression('/if \[ "\$\{migrate_first:-0\}" = 1 \]; then\s+as_app php artisan migrate --force\s+fi/', $entrypoint);
+        $this->assertMatchesRegularExpression('/web-migrate\)\s+migrate_first=1/', $entrypoint);
     }
 
     public function test_the_worker_has_no_disk_and_both_services_use_the_shared_group(): void
