@@ -4,6 +4,7 @@ namespace Tests;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\ParallelTesting;
 use RuntimeException;
 
@@ -32,27 +33,98 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * SQLite is allowed only in memory, as a file inside the test
+     * directories (tests/ or storage/framework/testing/), or as a file whose
+     * name ends in "_testing" (e.g. inspaya_testing.sqlite). Every other
+     * engine needs a database name ending in "_testing".
+     *
      * @param  Repository  $configRepository
      */
-    public static function guardAgainstNonTestingDatabase($configRepository): void
+    public static function guardAgainstNonTestingDatabase($configRepository, ?string $basePath = null): void
     {
         $connection = $configRepository->get('database.default');
         $config = $configRepository->get("database.connections.{$connection}", []);
 
-        if (($config['driver'] ?? null) !== 'sqlite') {
-            $database = (string) ($config['database'] ?? '');
+        // Resolve a URL the same way the connection will.
+        if (! empty($config['url'])) {
+            $config = (new ConfigurationUrlParser)->parseConfiguration($config);
+        }
+        $database = (string) ($config['database'] ?? '');
 
-            if (! empty($config['url'])) {
-                $parsedPath = parse_url((string) $config['url'], PHP_URL_PATH);
-                $database = is_string($parsedPath) ? ltrim($parsedPath, '/') : '';
-            }
+        $allowed = ($config['driver'] ?? null) === 'sqlite'
+            ? static::isTestingSqliteDatabase($database, $basePath ?? base_path())
+            : str_ends_with($database, '_testing');
 
-            if (! str_ends_with($database, '_testing')) {
-                throw new RuntimeException(
-                    "Refusing to run tests against [{$connection}] database [{$database}]: "
-                    .'use SQLite or a database whose name ends in "_testing".'
-                );
+        if (! $allowed) {
+            throw new RuntimeException(
+                "Refusing to run tests against [{$connection}] database [{$database}]: "
+                .'use SQLite in memory, a SQLite file under tests/ or storage/framework/testing/, '
+                .'or a database whose name ends in "_testing".'
+            );
+        }
+    }
+
+    private static function isTestingSqliteDatabase(string $database, string $basePath): bool
+    {
+        if ($database === ':memory:') {
+            return true;
+        }
+
+        if ($database === '' || str_contains($database, "\0")) {
+            return false;
+        }
+
+        $path = static::normalisePath(str_starts_with($database, '/') ? $database : $basePath.'/'.$database);
+        if ($path === null) {
+            return false;
+        }
+
+        // Follow symlinks for files that exist, so a link under tests/ to a
+        // real database elsewhere does not count as a test file.
+        $real = realpath($path);
+        if ($real !== false) {
+            $path = $real;
+        }
+
+        if (str_ends_with(pathinfo($path, PATHINFO_FILENAME), '_testing')) {
+            return true;
+        }
+
+        $base = realpath($basePath) ?: rtrim($basePath, '/');
+        foreach (['tests', 'storage/framework/testing'] as $directory) {
+            if (str_starts_with($path, $base.'/'.$directory.'/')) {
+                return true;
             }
         }
+
+        return false;
+    }
+
+    /**
+     * Resolves "." and ".." without touching the filesystem (the file may
+     * not exist yet). Returns null if ".." would climb above the root.
+     */
+    private static function normalisePath(string $path): ?string
+    {
+        $parts = [];
+
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+
+            if ($segment === '..') {
+                if ($parts === []) {
+                    return null;
+                }
+                array_pop($parts);
+
+                continue;
+            }
+
+            $parts[] = $segment;
+        }
+
+        return '/'.implode('/', $parts);
     }
 }
