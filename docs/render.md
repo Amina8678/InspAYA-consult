@@ -98,12 +98,14 @@ works.
    in a one-off container first; the web service only goes live if it
    succeeds and `/up` answers.
 
-   **Free instance (no pre-deploy command, no Shell):** set the web service's
-   **Settings > Docker Command** to the single word `web-migrate`. The
-   container then runs `php artisan migrate --force` before starting; if it
-   fails, the deploy fails and the previous version keeps serving. Do not
-   type a `bash -c "..."` line there: Render passes the quotes through
-   literally and the container exits with status 127.
+   **Free instance (no pre-deploy command, no Shell):** on the web service's
+   own Environment (not the shared group, which the worker reads too), set
+   `APP_ROLE=web-migrate`, and leave **Settings > Docker Command** empty. The
+   container then runs `php artisan migrate --force` before starting (at most
+   3 minutes, 30 s per table lock); if it fails, the deploy fails and the
+   previous version keeps serving. A Docker Command replaces the image's
+   entrypoint instead of being passed to it, so `web-migrate` there exits
+   with no output (status 128), and a `bash -c "..."` line exits with 127.
 5. **Seed once**, from the web service's **Shell** tab (never in a start or
    pre-deploy command, so a redeploy can never re-seed):
 

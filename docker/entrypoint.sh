@@ -6,8 +6,8 @@
 # pre-deploy command and shell keep working through the same entrypoint.
 #
 # Role `web-migrate` is `web` preceded by `php artisan migrate --force`, for
-# hosts without a pre-deploy step (Render's free plan): set it as the Docker
-# Command. A failed migration stops the container, so the previous deploy
+# hosts without a pre-deploy step (Render's free plan): set APP_ROLE to it on
+# the web service (a Render Docker Command would replace this entrypoint). A failed migration stops the container, so the previous deploy
 # keeps serving. Plain `web` and `worker` never touch the schema, and nothing
 # here ever seeds.
 set -euo pipefail
