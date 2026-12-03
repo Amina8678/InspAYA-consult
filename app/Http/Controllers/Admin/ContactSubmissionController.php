@@ -94,7 +94,9 @@ class ContactSubmissionController extends Controller
                 ->with('assignee:id,name')
                 ->orderBy('created_at')
                 ->orderBy('id')
-                ->cursor()
+                // lazy(), not cursor(): cursor() ignores with(), so every row
+                // would lazy load its assignee.
+                ->lazy(500)
                 ->each(function (ContactSubmission $submission) use ($handle, $includeIp) {
                     $row = [
                         $submission->name,
