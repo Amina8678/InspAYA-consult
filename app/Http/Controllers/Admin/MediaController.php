@@ -64,9 +64,10 @@ class MediaController extends Controller
             'caption' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $media = $this->library->store($request->file('file'), $validated, $request->user());
-
-        $this->audit->record('created', $request->user(), $media, new: $this->auditValues($media));
+        // Audited inside the transaction that writes the row.
+        $media = $this->library->store($request->file('file'), $validated, $request->user(), function (Media $media) use ($request) {
+            $this->audit->record('created', $request->user(), $media, new: $this->auditValues($media));
+        });
 
         return redirect()->route('admin.media.index')->with('status', 'Uploaded "'.$media->file_name.'".');
     }
@@ -93,9 +94,10 @@ class MediaController extends Controller
         ]);
 
         $before = $this->auditValues($media);
-        $this->library->update($media, $validated, $request->file('file'));
-
-        $this->audit->record('updated', $request->user(), $media, $before, $this->auditValues($media));
+        // Audited inside the transaction, before any old file is removed.
+        $this->library->update($media, $validated, $request->file('file'), function (Media $media) use ($request, $before) {
+            $this->audit->record('updated', $request->user(), $media, $before, $this->auditValues($media));
+        });
 
         return redirect()->route('admin.media.edit', $media)->with('status', 'Saved changes to "'.$media->file_name.'".');
     }
@@ -139,6 +141,6 @@ class MediaController extends Controller
      */
     private function auditValues(Media $media): array
     {
-        return $media->only(['file_name', 'storage_path', 'mime_type', 'size', 'width', 'height', 'alt_text', 'caption']);
+        return $media->only(['file_name', 'disk', 'storage_path', 'mime_type', 'size', 'width', 'height', 'alt_text', 'caption']);
     }
 }
