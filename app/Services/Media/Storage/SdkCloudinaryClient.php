@@ -4,6 +4,8 @@ namespace App\Services\Media\Storage;
 
 use Cloudinary\Api\Exception\NotFound;
 use Cloudinary\Cloudinary;
+use Cloudinary\Configuration\Configuration;
+use Cloudinary\Configuration\UrlConfig;
 use RuntimeException;
 
 /**
@@ -96,6 +98,13 @@ class SdkCloudinaryClient implements CloudinaryClient
             throw new RuntimeException('Cloudinary is not configured: set CLOUDINARY_URL.');
         }
 
-        return $this->sdk ??= new Cloudinary($this->url);
+        if ($this->sdk === null) {
+            // Plain delivery URLs: no SDK analytics query string (?_a=...).
+            $configuration = new Configuration($this->url);
+            $configuration->url->setUrlConfig(UrlConfig::ANALYTICS, false);
+            $this->sdk = new Cloudinary($configuration);
+        }
+
+        return $this->sdk;
     }
 }

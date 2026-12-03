@@ -7,6 +7,7 @@ use App\Services\Media\Storage\CloudinaryStorage;
 use App\Services\Media\Storage\LocalPublicStorage;
 use App\Services\Media\Storage\MediaStorage;
 use App\Services\Media\Storage\MediaStorageManager;
+use App\Services\Media\Storage\SdkCloudinaryClient;
 use App\Services\Media\Storage\StoredFile;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -150,5 +151,19 @@ class MediaStorageContractTest extends TestCase
         $this->assertInstanceOf(FakeCloudinaryClient::class, $this->app->make(CloudinaryClient::class));
         $this->assertSame('public', config('inspaya.media.disk'));
         $this->assertEmpty(config('inspaya.media.cloudinary.url'));
+    }
+
+    public function test_the_sdk_client_builds_versioned_https_urls_offline(): void
+    {
+        $client = new SdkCloudinaryClient('cloudinary://123:abc@demo-cloud');
+
+        $this->assertSame('https://res.cloudinary.com/demo-cloud/image/upload/v5/media/2026/12/a', $client->url('media/2026/12/a', 'image', 5));
+        $this->assertSame('https://res.cloudinary.com/demo-cloud/raw/upload/v6/media/2026/12/b.pdf', $client->url('media/2026/12/b.pdf', 'raw', 6));
+    }
+
+    public function test_the_sdk_client_refuses_to_run_without_a_url(): void
+    {
+        $this->expectExceptionMessage('CLOUDINARY_URL');
+        (new SdkCloudinaryClient(null))->url('x', 'image', 1);
     }
 }
