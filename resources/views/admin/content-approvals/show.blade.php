@@ -40,6 +40,18 @@
             </div>
         @endif
 
+        @if ($removedMedia)
+            <div class="alert alert--warning">
+                <p><strong>{{ count($removedMedia) === 1 ? 'An image this change proposed was' : 'Images this change proposed were' }} deleted from the media library.</strong>
+                {{ count($removedMedia) === 1 ? 'It has' : 'They have' }} been taken out of the proposal, so approving does not set {{ count($removedMedia) === 1 ? 'it' : 'them' }}:</p>
+                <ul>
+                    @foreach ($removedMedia as $removed)
+                        <li>{{ ucfirst($removed['field']) }}: {{ $removed['file_name'] }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <table class="table">
             <caption class="visually-hidden">Proposed changes</caption>
             <thead>

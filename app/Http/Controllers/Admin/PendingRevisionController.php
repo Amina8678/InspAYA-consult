@@ -71,6 +71,7 @@ class PendingRevisionController extends Controller
             'diff' => $this->diff($pendingRevision),
             'liveChanged' => $pendingRevision->liveRecordChanged(),
             'slugTaken' => $this->slugTaken($pendingRevision),
+            'removedMedia' => $pendingRevision->removedMedia(),
             'typeLabel' => $this->typeLabel($pendingRevision),
         ]);
     }
@@ -143,7 +144,7 @@ class PendingRevisionController extends Controller
         $revisable = $revision->revisable;
         $rows = [];
 
-        foreach ($revision->changes as $field => $new) {
+        foreach ($revision->proposedChanges() as $field => $new) {
             $rows[] = [
                 'label' => self::LABELS[$field] ?? Str::headline($field),
                 'old' => $this->present($field, $field === 'tags'

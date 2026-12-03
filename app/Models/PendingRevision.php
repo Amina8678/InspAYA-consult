@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Arr;
 
 /**
  * A content edit by someone without content.publish, made to an already-
@@ -21,6 +22,14 @@ class PendingRevision extends Model
 {
     /** @use HasFactory<PendingRevisionFactory> */
     use HasFactory;
+
+    /**
+     * Reserved key in `changes`: images this proposal referred to that were
+     * deleted from the media library before review (MediaUsage::clear()
+     * removes the reference and records it here). Shown to the reviewer,
+     * never applied.
+     */
+    public const MEDIA_REMOVED = '_media_removed';
 
     protected $fillable = [
         'revisable_type',
@@ -51,6 +60,26 @@ class PendingRevision extends Model
             'status' => PendingRevisionStatus::class,
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The proposed field => value pairs, without reserved bookkeeping keys.
+     * (Read through getAttribute(): inside the model, $this->changes is
+     * Eloquent's own dirty-tracking property, not this column.)
+     *
+     * @return array<string, mixed>
+     */
+    public function proposedChanges(): array
+    {
+        return Arr::except((array) $this->getAttribute('changes'), [self::MEDIA_REMOVED]);
+    }
+
+    /**
+     * @return list<array{field: string, file_name: string}>
+     */
+    public function removedMedia(): array
+    {
+        return array_values((array) ($this->getAttribute('changes')[self::MEDIA_REMOVED] ?? []));
     }
 
     /**
