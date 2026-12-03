@@ -89,7 +89,7 @@ works.
    | `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | From Neon (direct host) |
    | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | From Brevo (section 8) |
    | `SUPER_ADMIN_NAME`, `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` | First admin; 12+ character password |
-   | `CLOUDINARY_URL` | Only when switching `MEDIA_DISK` to `cloudinary`: `cloudinary://<api key>:<api secret>@<cloud name>` from the Cloudinary console (docs/admin-media.md "Storage drivers") |
+   | `CLOUDINARY_URL` | The blueprint sets `MEDIA_DISK=cloudinary`, so new uploads need it: `cloudinary://<api key>:<api secret>@<cloud name>` from the Cloudinary console (docs/admin-media.md "Storage drivers"). Without it uploads fail with "The file could not be saved" and `launch:check` fails |
 
    Because both services read the same group, they cannot drift apart. The
    keys `BASIC_AUTH_*`, `STAGING_NOINDEX` and `PHP_FPM_MAX_CHILDREN` live on
