@@ -23,7 +23,7 @@ jobs:
     name: Code style (Pint)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -43,7 +43,7 @@ jobs:
     steps:
       # A scheduled run always uses main's copy of this file and checks out
       # main. Audit dev instead: dev is what gets deployed.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
 
@@ -59,7 +59,7 @@ jobs:
     name: Tests (SQLite)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -124,7 +124,7 @@ jobs:
       SUPER_ADMIN_EMAIL: ci-super-admin@example.test
       SUPER_ADMIN_PASSWORD: ci-only-password-not-real-1234
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -190,7 +190,7 @@ jobs:
       SUPER_ADMIN_EMAIL: ci-super-admin@example.test
       SUPER_ADMIN_PASSWORD: ci-only-password-not-real-1234
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -222,7 +222,7 @@ jobs:
     name: Docker image (Render)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build image
         run: docker build -t inspaya:ci .
